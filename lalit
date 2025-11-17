@@ -1,0 +1,186 @@
+# Create HTML with persistent language and dark mode settings using localStorage and auto-detect language
+html_content = """<!DOCTYPE html>
+<html lang='en'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Event Live Stream</title>
+    <link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8f9fa;
+            color: #000;
+            transition: background 0.3s, color 0.3s;
+        }
+        .dark-mode {
+            background: #121212;
+            color: #f8f9fa;
+        }
+        .event-header {
+            background: #004080;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .event-header img {
+            max-height: 60px;
+            margin-bottom: 10px;
+        }
+        .countdown {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #004080;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        iframe {
+            width: 100%;
+            height: 400px;
+            border: none;
+        }
+        .social-buttons a {
+            margin: 0 10px;
+            font-size: 1.5rem;
+            color: #004080;
+        }
+        .streaming-section {
+            margin-top: 40px;
+        }
+        .local-time {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+        .toggle-btn, .language-select {
+            position: fixed;
+            top: 20px;
+            z-index: 1000;
+        }
+        .toggle-btn {
+            right: 20px;
+        }
+        .language-select {
+            left: 20px;
+        }
+    </style>
+    <script src='https://kit.fontawesome.com/a076d05399.js' crossorigin='anonymous'></script>
+</head>
+<body>
+    <button class='btn btn-secondary toggle-btn' onclick='toggleDarkMode()'>Toggle Dark Mode</button>
+    <select class='form-select language-select' onchange='changeLanguage(this.value)' style='width:150px;'>
+        <option value='en'>English</option>
+        <option value='hi'>हिन्दी</option>
+        <option value='es'>Español</option>
+    </select>
+
+    <header class='event-header'>
+        <img src='https://via.placeholder.com/200x60?text=Company+Logo' alt='Company Logo'>
+        <h1 id='header-title'>Event Live Stream</h1>
+        <p id='event-date'>Date: December 15, 2025 | Time: 10:00 AM IST</p>
+        <div class='local-time'>Local System Time: <span id='localTime'></span> | Timezone: <span id='timezone'></span></div>
+    </header>
+
+    <div class='container text-center mt-5'>
+        <h2 id='countdown-title'>Countdown to Event</h2>
+        <div id='countdown' class='countdown'></div>
+
+        <div class='streaming-section'>
+            <h3 id='stream-title'>Live Streaming</h3>
+            <iframe src='https://www.youtube.com/embed/live_stream?channel=YOUR_CHANNEL_ID' allowfullscreen></iframe>
+            <p class='mt-2' id='stream-note'>If the stream does not load, join via <a href='#'>this link</a>.</p>
+        </div>
+
+        <div class='resource-section mt-4'>
+            <h3 id='resources-title'>Resources</h3>
+            <ul class='list-group'>
+                <li class='list-group-item'><a href='#' id='agenda-link'>Agenda PDF</a></li>
+                <li class='list-group-item'><a href='#' id='speaker-link'>Speaker Profiles</a></li>
+                <li class='list-group-item'><a href='#' id='join-link'>Join Event Link</a></li>
+            </ul>
+        </div>
+
+        <div class='mt-4'>
+            <a href='#' class='btn btn-primary btn-lg' id='register-btn'>Register Now</a>
+        </div>
+
+        <div class='social-buttons mt-4'>
+            <h4 id='share-title'>Share this Event</h4>
+            <a href='#' title='Share on Facebook'><i class='fab fa-facebook'></i></a>
+            <a href='#' title='Share on Twitter'><i class='fab fa-twitter'></i></a>
+            <a href='#' title='Share on LinkedIn'><i class='fab fa-linkedin'></i></a>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {header:'Event Live Stream',date:'Date: December 15, 2025 | Time: 10:00 AM IST',countdown:'Countdown to Event',stream:'Live Streaming',note:'If the stream does not load, join via this link.',resources:'Resources',agenda:'Agenda PDF',speaker:'Speaker Profiles',join:'Join Event Link',register:'Register Now',share:'Share this Event'},
+            hi: {header:'इवेंट लाइव स्ट्रीम',date:'तारीख: 15 दिसंबर 2025 | समय: सुबह 10:00 बजे IST',countdown:'इवेंट की उलटी गिनती',stream:'लाइव स्ट्रीमिंग',note:'यदि स्ट्रीम लोड नहीं होती है, तो इस लिंक से जुड़ें।',resources:'संसाधन',agenda:'कार्यसूची PDF',speaker:'वक्ता प्रोफाइल',join:'इवेंट लिंक से जुड़ें',register:'अभी पंजीकरण करें',share:'इस इवेंट को साझा करें'},
+            es: {header:'Transmisión en Vivo del Evento',date:'Fecha: 15 de diciembre de 2025 | Hora: 10:00 AM IST',countdown:'Cuenta regresiva para el evento',stream:'Transmisión en Vivo',note:'Si la transmisión no se carga, únase a través de este enlace.',resources:'Recursos',agenda:'Agenda PDF',speaker:'Perfiles de Ponentes',join:'Enlace para unirse al evento',register:'Regístrate ahora',share:'Comparte este evento'}
+        };
+
+        function applyTranslations(lang){
+            document.getElementById('header-title').textContent=translations[lang].header;
+            document.getElementById('event-date').textContent=translations[lang].date;
+            document.getElementById('countdown-title').textContent=translations[lang].countdown;
+            document.getElementById('stream-title').textContent=translations[lang].stream;
+            document.getElementById('stream-note').textContent=translations[lang].note;
+            document.getElementById('resources-title').textContent=translations[lang].resources;
+            document.getElementById('agenda-link').textContent=translations[lang].agenda;
+            document.getElementById('speaker-link').textContent=translations[lang].speaker;
+            document.getElementById('join-link').textContent=translations[lang].join;
+            document.getElementById('register-btn').textContent=translations[lang].register;
+            document.getElementById('share-title').textContent=translations[lang].share;
+        }
+
+        function changeLanguage(lang){
+            localStorage.setItem('preferredLang',lang);
+            applyTranslations(lang);
+        }
+
+        function toggleDarkMode(){
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode',document.body.classList.contains('dark-mode'));
+        }
+
+        // Apply saved preferences or defaults
+        window.onload=function(){
+            const savedLang=localStorage.getItem('preferredLang')||navigator.language.slice(0,2);
+            const lang=(['en','hi','es'].includes(savedLang)?savedLang:'en');
+            document.querySelector('.language-select').value=lang;
+            applyTranslations(lang);
+
+            if(localStorage.getItem('darkMode')==='true'){
+                document.body.classList.add('dark-mode');
+            }
+        }
+
+        // Countdown Timer
+        const eventDate=new Date('Dec 15, 2025 10:00:00').getTime();
+        setInterval(function(){
+            const now=new Date().getTime();
+            const distance=eventDate-now;
+            const days=Math.floor(distance/(1000*60*60*24));
+            const hours=Math.floor((distance%(1000*60*60*24))/(1000*60*60));
+            const minutes=Math.floor((distance%(1000*60*60))/(1000*60));
+            const seconds=Math.floor((distance%(1000*60))/1000);
+            document.getElementById('countdown').innerHTML=`${days}d ${hours}h ${minutes}m ${seconds}s`;
+            if(distance<0){document.getElementById('countdown').innerHTML='Event Started!';}
+        },1000);
+
+        // Local time and timezone
+        function updateLocalTime(){document.getElementById('localTime').textContent=new Date().toLocaleString();}
+        setInterval(updateLocalTime,1000);
+        updateLocalTime();
+        document.getElementById('timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    </script>
+</body>
+</html>"""
+
+with open('event_page_persistent.html','w') as f:
+    f.write(html_content)
+
+print("HTML file 'event_page_persistent.html' created successfully with persistent language and dark mode settings and auto-detect language.")
